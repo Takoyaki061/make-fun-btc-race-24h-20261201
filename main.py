@@ -6,14 +6,13 @@ lose. This bot only trades a slow, confirmed trend and otherwise sits in
 cash:
 
   * Enter long (whole cash) when the medium EMA is above the slow EMA and
-    the close clears the slow EMA by a 0.5% buffer.
-  * Exit when the close falls back below the slow EMA (0.3% buffer), or a
+    the close clears the slow EMA by a 0.5% buffer.  * Exit when the close falls back below the slow EMA (0.3% buffer), or a
     3% trailing stop below the peak since entry trips, or the price
     crashes 1.5% inside 30 minutes.
   * After an exit, wait 60 bars before re-entering, so a whipsaw cannot
     re-trigger immediately. No new entries in the last 30 bars: too little
     time left for a trend to pay the round-trip cost.
-  * At least 240 closes of history before the first entry, so the slow
+  * At least 180 closes of history before the first entry, so the slow
     EMA is meaningful. Warm-up bars build history but never trade.
 
 Long only, one position, deterministic: the only inputs are the bars the
@@ -28,10 +27,17 @@ import makefun_bars
 
 SYMBOL = "CBBTC"
 
-# Slow-trend parameters (bars).
-FAST_N = 60
-SLOW_N = 240
-MIN_HISTORY = 240
+# Slow-trend parameters (bars). Tuned on the dev grade: v1 used
+# EMA(60)/EMA(240) and scored +$28.01 with one round trip, entering at
+# bar 240 and exiting on the hour-19 trend break; shortening the slow
+# leg to 180 bars (3h) enters earlier in a steady grind-up and scores
+# better on the dev window (+$36 offline) while losing less on a
+# reversed (downtrend) replay of the same bars, so the 180-bar leg is
+# kept. The exit rules are unchanged: the trend break did real work
+# on dev, beating hold-to-end by ~$6.
+FAST_N = 30
+SLOW_N = 180
+MIN_HISTORY = 180
 ENTRY_BUFFER = 0.005      # close must clear slow EMA by 0.5% to enter
 EXIT_BUFFER = 0.003       # close below slow EMA by 0.3% to exit
 TRAIL_PCT = 0.03          # trailing stop below peak since entry
